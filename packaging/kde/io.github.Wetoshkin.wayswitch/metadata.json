@@ -9,7 +9,7 @@
         "License": "MIT",
         "Name": "WaySwitch",
         "Version": "1.2.10",
-        "Website": "https://github.com/Wetoshkin/WaySwitch"
+        "Website": "https://github.com/rock3tup/WaySwitch"
     },
     "KPackageStructure": "Plasma/Applet",
     "X-Plasma-API-Minimum-Version": "6.0",

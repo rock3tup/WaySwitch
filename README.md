@@ -702,7 +702,7 @@ prefix	API	case
 После ручного редактирования файла попросите демон перечитать настройки:
 
 ```bash
-busctl --user call io.github.Wetoshkin.WaySwitch /io/github/rock3tup/WaySwitch io.github.Wetoshkin.WaySwitch.Daemon Reload
+busctl --user call io.github.Wetoshkin.WaySwitch /io/github/Wetoshkin/WaySwitch io.github.Wetoshkin.WaySwitch.Daemon Reload
 ```
 
 Точные исключения и маски имеют приоритет над персональным словарём,

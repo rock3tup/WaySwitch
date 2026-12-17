@@ -48,7 +48,7 @@
 следующую команду из другого терминала, сохранив фокус в тестовом поле:
 
 ```bash
-sleep 3; gdbus call --session --dest io.github.Wetoshkin.WaySwitch --object-path /io/github/rock3tup/WaySwitch --method io.github.Wetoshkin.WaySwitch.Daemon.FixPhrase
+sleep 3; gdbus call --session --dest io.github.Wetoshkin.WaySwitch --object-path /io/github/Wetoshkin/WaySwitch --method io.github.Wetoshkin.WaySwitch.Daemon.FixPhrase
 ```
 
 | Сценарий | Проверяемый результат |

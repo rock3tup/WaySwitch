@@ -14,6 +14,8 @@ import subprocess
 from pathlib import Path
 
 REPO_URL = "https://github.com/rock3tup/WaySwitch"
+LEGACY_REPO_URL = "https://github.com/Wetoshkin/WaySwitch"
+REPO_URLS = {REPO_URL, LEGACY_REPO_URL}
 EXTENSION_UUID = "wayswitch@wetoshkin.github.io"
 DESKTOP_NAME = "io.github.Wetoshkin.WaySwitch.Settings.desktop"
 ICON_NAME = "io.github.Wetoshkin.WaySwitch"
@@ -80,7 +82,7 @@ def clean_extensions(root: Path, *, uninstall: bool = False, disable: bool = Tru
         return
     for folder in root.glob("*"):
         meta = _metadata(folder, root)
-        if (meta.get("name") != "WaySwitch" or meta.get("url") != REPO_URL
+        if (meta.get("name") != "WaySwitch" or meta.get("url") not in REPO_URLS
                 or meta.get("uuid") != folder.name
                 or re.fullmatch(r"[A-Za-z0-9_.-]+@[A-Za-z0-9_.-]+", folder.name) is None
                 or not uninstall and folder.name == EXTENSION_UUID):
@@ -115,7 +117,7 @@ def clean_prefix(prefix: Path) -> None:
         for folder in root.glob("*"):
             meta = _metadata(folder, root).get("KPlugin", {})
             if (isinstance(meta, dict) and meta.get("Name") == "WaySwitch"
-                    and meta.get("Website") == REPO_URL and meta.get("Id") == folder.name
+                    and meta.get("Website") in REPO_URLS and meta.get("Id") == folder.name
                     and folder.name != PLUGIN_ID):
                 shutil.rmtree(folder)
     root = prefix / "share/gnome-shell/extensions"

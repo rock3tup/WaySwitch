@@ -95,3 +95,8 @@ def test_removed_line_starting_with_double_minus_is_not_a_header():
         "+added\n"
     )
     assert _added_lines(diff) == [("x", "added")]
+
+
+def test_non_translation_file_under_locale_needs_review():
+    result = classify([ch("wayswitch/locale/ru/evil.py")], [])
+    assert result.verdict == "review"

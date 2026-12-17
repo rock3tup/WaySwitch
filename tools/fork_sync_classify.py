@@ -65,7 +65,7 @@ def is_safe_path(path: str) -> bool:
         return True
     if text.startswith("docs/"):
         return True
-    if text.startswith("wayswitch/locale/"):
+    if text.startswith("wayswitch/locale/") and pure.suffix in {".po", ".mo"}:
         return True
     return False
 

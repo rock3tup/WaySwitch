@@ -129,3 +129,13 @@ def test_prefix_cleanup_does_not_follow_directory_links(migration, tmp_path):
                     "Exec=wayswitch-gui\n", encoding="utf-8")
     migration.clean_prefix(prefix)
     assert keep.exists()
+
+
+def test_legacy_upstream_extension_metadata_is_still_cleaned(migration, tmp_path, monkeypatch):
+    old = extension(tmp_path, "wayswitch@example.invalid",
+                    url="https://github.com/Wetoshkin/WaySwitch")
+    calls = []
+    monkeypatch.setattr(migration, "disable_extension", calls.append)
+    migration.clean_extensions(tmp_path)
+    assert not old.exists()
+    assert calls == ["wayswitch@example.invalid"]

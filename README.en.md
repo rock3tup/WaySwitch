@@ -381,7 +381,7 @@ are literal strings, without regex or `*`/`?` wildcards: 1–64 characters for
 can suppress many corrections. After editing the file manually, reload settings:
 
 ```bash
-busctl --user call io.github.Wetoshkin.WaySwitch /io/github/rock3tup/WaySwitch io.github.Wetoshkin.WaySwitch.Daemon Reload
+busctl --user call io.github.Wetoshkin.WaySwitch /io/github/Wetoshkin/WaySwitch io.github.Wetoshkin.WaySwitch.Daemon Reload
 ```
 
 Exact exceptions and masks take priority over personal words, layout correction,
