@@ -115,3 +115,9 @@ def test_1_2_0_migration_is_not_advertised_in_older_release_notes():
     assert 'wayswitch update --install' in new
     assert 'В 1.2.0 откройте' not in old
     assert 'В 1.1.4 этой новой команды ещё нет' not in old
+
+
+def test_fork_release_notes_install_command_points_to_fork():
+    notes = release_notes.notes_for(SYNTHETIC, "v9.9.1")
+    assert "raw.githubusercontent.com/rock3tup/WaySwitch/main/packaging/get.sh" in notes
+    assert "raw.githubusercontent.com/Wetoshkin/WaySwitch" not in notes

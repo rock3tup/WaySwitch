@@ -72,12 +72,23 @@ def is_safe_path(path: str) -> bool:
     return False
 
 
+SENSITIVE_NAMES = {
+    "pyproject.toml", "setup.py", "setup.cfg", "meson.build",
+    "requirements.txt", "uv.lock", "poetry.lock", "pdm.lock",
+}
+SENSITIVE_SUFFIXES = {".rules", ".service", ".socket", ".timer", ".desktop"}
+
+
 def is_sensitive_path(path: str) -> bool:
     pure = PurePosixPath(path)
     text = pure.as_posix()
     if text.startswith(SENSITIVE_PREFIXES):
         return True
-    if text in {"pyproject.toml", "requirements.txt"}:
+    if pure.name in SENSITIVE_NAMES:
+        return True
+    if pure.name.startswith("requirements") and pure.name.endswith(".txt"):
+        return True
+    if pure.suffix in SENSITIVE_SUFFIXES:
         return True
     if text.startswith("wayswitch/") and not text.startswith("wayswitch/locale/"):
         return True
@@ -196,17 +207,24 @@ def _parse_name_status_z(data: str) -> list[Change]:
 def _added_lines(diff_text: str) -> list[tuple[str, str]]:
     result: list[tuple[str, str]] = []
     current = ""
+    in_hunk = False
     for raw in diff_text.splitlines():
         line = raw.rstrip("\r\n")
-        if line.startswith("+++ "):
-            target = line[4:].strip()
-            current = target[2:] if target.startswith("b/") else ""
+        if line.startswith("diff --git "):
+            current = ""
+            in_hunk = False
             continue
-        if line.startswith("--- ") or line.startswith("diff --git "):
+        if not in_hunk:
+            if line.startswith("+++ "):
+                target = line[4:].strip()
+                current = target[2:] if target.startswith("b/") else ""
+            elif line.startswith("@@"):
+                in_hunk = True
             continue
-        if line.startswith("+") and not line.startswith("+++"):
-            if current:
-                result.append((current, line[1:]))
+        if line.startswith("@@"):
+            continue
+        if line.startswith("+"):
+            result.append((current, line[1:]))
     return result
 
 

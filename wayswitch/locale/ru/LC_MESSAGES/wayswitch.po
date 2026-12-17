@@ -6,7 +6,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: WaySwitch 1.2.1\n"
-"Report-Msgid-Bugs-To: https://github.com/Wetoshkin/WaySwitch/issues\n"
+"Report-Msgid-Bugs-To: https://github.com/rock3tup/WaySwitch/issues\n"
 "PO-Revision-Date: 2026-11-09 00:00+0000\n"
 "Last-Translator: WaySwitch contributors\n"
 "Language-Team: Russian\n"

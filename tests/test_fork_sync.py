@@ -1,4 +1,4 @@
-from tools.fork_sync_classify import Change, classify, format_markdown
+from tools.fork_sync_classify import Change, _added_lines, classify, format_markdown
 
 
 def ch(path, status="M", old_path=None):
@@ -59,3 +59,33 @@ def test_markdown_contains_verdict_and_findings():
     assert "review" in text
     assert "wayswitch/a.py" in text
     assert "process" in text
+
+
+def test_rename_from_code_to_safe_needs_review():
+    result = classify([ch("docs/a.md", "R100", old_path="wayswitch/evil.py")], [])
+    assert result.verdict == "review"
+    assert any("wayswitch/evil.py" in r for r in result.reasons)
+
+
+def test_added_lines_starting_with_double_plus_are_kept():
+    diff = (
+        "diff --git a/x b/x\n"
+        "--- a/x\n"
+        "+++ b/x\n"
+        "@@ -0,0 +1,2 @@\n"
+        "+++ foo\n"
+        "+bar\n"
+    )
+    assert _added_lines(diff) == [("x", "++ foo"), ("x", "bar")]
+
+
+def test_removed_line_starting_with_double_minus_is_not_a_header():
+    diff = (
+        "diff --git a/x b/x\n"
+        "--- a/x\n"
+        "+++ b/x\n"
+        "@@ -1,2 +1,1 @@\n"
+        "--- removed\n"
+        "+added\n"
+    )
+    assert _added_lines(diff) == [("x", "added")]

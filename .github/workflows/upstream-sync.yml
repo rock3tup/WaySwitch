@@ -22,6 +22,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -46,14 +47,14 @@ jobs:
             exit 0
           fi
 
-          DISMISSED=$(gh pr list --state closed --limit 100 \
+          DISMISSED=$(gh pr list --state closed --head sync/upstream --label upstream-sync --limit 500 \
               --json body,mergedAt 2>/dev/null | python3 -I -c '
           import json, sys
           sha = sys.argv[1]
           data = json.load(sys.stdin)
           print("yes" if any(not x.get("mergedAt") and ("upstream-sha: " + sha) in (x.get("body") or "") for x in data) else "no")
           ' "$UPSTREAM_SHA" || echo no)
-          DISMISSED_ISSUE=$(gh issue list --state closed --label sync-conflict --limit 100 \
+          DISMISSED_ISSUE=$(gh issue list --state closed --label sync-conflict --limit 500 \
               --json body 2>/dev/null | python3 -I -c '
           import json, sys
           sha = sys.argv[1]
@@ -74,7 +75,7 @@ jobs:
             for num in $(gh pr list --state open --head sync/upstream --json number --jq '.[].number' 2>/dev/null || true); do
               gh pr close "$num" --comment "Superseded: upstream sync конфликтует ($UPSTREAM_SHA), см. issue sync-conflict." || true
             done
-            if gh issue list --state open --label sync-conflict --limit 100 --json body 2>/dev/null | python3 -I -c '
+            if gh issue list --state open --label sync-conflict --limit 500 --json body 2>/dev/null | python3 -I -c '
             import json, sys
             sha = sys.argv[1]
             data = json.load(sys.stdin)
@@ -111,7 +112,10 @@ jobs:
             exit 0
           fi
           echo "UP_TO_DATE=0" >> "$GITHUB_ENV"
-          if ! git push --force origin sync/upstream; then
+          git fetch origin "+refs/heads/sync/upstream:refs/remotes/origin/sync/upstream" >/dev/null 2>&1 || true
+          EXPECT=$(git rev-parse --verify refs/remotes/origin/sync/upstream 2>/dev/null || true)
+          PUSH_URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if ! git push --force-with-lease="sync/upstream:${EXPECT}" "$PUSH_URL" sync/upstream; then
             BODY=$(mktemp)
             {
               echo "upstream-sha: $UPSTREAM_SHA"
@@ -123,7 +127,7 @@ jobs:
               git log --oneline origin/main..upstream/main | sed -n '1,50p' || true
               echo '```'
             } > "$BODY"
-            if ! gh issue list --state open --label sync-conflict --limit 100 --json body 2>/dev/null | python3 -I -c '
+            if ! gh issue list --state open --label sync-conflict --limit 500 --json body 2>/dev/null | python3 -I -c '
             import json, sys
             sha = sys.argv[1]
             data = json.load(sys.stdin)
@@ -141,7 +145,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y libxkbcommon0 libwayland-client0 xkb-data gettext
+          sudo apt-get install -y libxkbcommon0 libwayland-client0 xkb-data gettext rpm
           pip install -q pytest ruff evdev
           set +e
           python -m ruff check . > ruff.log 2>&1

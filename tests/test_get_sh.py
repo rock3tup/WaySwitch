@@ -858,3 +858,19 @@ def test_atomic_missing_package_stops_before_source_install(shell, tmp_path):
     assert "cannot install without it" in result.stderr
     assert not (tmp_path / "git.log").exists()
     assert not (tmp_path / "sudo.log").exists()
+
+
+def test_fork_does_not_install_upstream_aur_package(tmp_path):
+    source = (ROOT / "packaging/get.sh").read_text(encoding="utf-8")
+    assert 'REPO="rock3tup/WaySwitch"' in source
+    start = source.index("aur_is_ours()")
+    end = source.index("\n}", start) + 2
+    block = source[start:end]
+    script = tmp_path / "aur-check.sh"
+    script.write_text("have() { return 0; }\n" + block +
+                      "\nif aur_is_ours; then echo yes; else echo no; fi\n",
+                      encoding="utf-8", newline="\n")
+    result = subprocess.run(["sh", str(script)], capture_output=True, text=True,
+                            encoding="utf-8")
+    assert result.returncode == 0
+    assert result.stdout.strip() == "no"

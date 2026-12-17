@@ -28,7 +28,7 @@ _TEMPLATE = """\
 сочетанием Ctrl+Shift+V и нажмите Enter:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Wetoshkin/WaySwitch/main/packaging/get.sh | sh
+curl -fsSL https://raw.githubusercontent.com/rock3tup/WaySwitch/main/packaging/get.sh | sh
 ```
 
 Скрипт сам определит дистрибутив, покажет план и спросит подтверждение.

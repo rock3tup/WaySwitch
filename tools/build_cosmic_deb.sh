@@ -29,7 +29,7 @@ Architecture: all
 Maintainer: Wetoshkin <12889519+Wetoshkin@users.noreply.github.com>
 Depends: python3, python3-gi, gir1.2-gtk-4.0 (>= 4.12)
 Suggests: wayswitch, cosmic-panel
-Homepage: https://github.com/Wetoshkin/WaySwitch
+Homepage: https://github.com/rock3tup/WaySwitch
 Description: WaySwitch status and controls for COSMIC Panel
  An optional applet that displays WaySwitch status and controls correction
  through the user's session D-Bus. The WaySwitch daemon is installed separately.

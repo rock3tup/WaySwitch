@@ -35,7 +35,7 @@ DOC_DIR="$STAGE/usr/share/doc/wayswitch"
 mkdir -p "$DOC_DIR"
 cp "$ROOT/README.md" "$DOC_DIR/README.md"
 {
-    echo "WaySwitch — MIT, см. https://github.com/Wetoshkin/WaySwitch"
+    echo "WaySwitch — MIT, см. https://github.com/rock3tup/WaySwitch"
     echo
     cat "$ROOT/LICENSE"
     echo
