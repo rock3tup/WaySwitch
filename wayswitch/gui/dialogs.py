@@ -22,7 +22,7 @@ from wayswitch.gui.widgets import (
 )
 from wayswitch.i18n import gettext as _
 
-REPO_URL = "https://github.com/Wetoshkin/WaySwitch"
+REPO_URL = "https://github.com/rock3tup/WaySwitch"
 
 
 # --- клавиша исправления -----------------------------------------------------------

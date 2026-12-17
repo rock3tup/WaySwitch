@@ -8,7 +8,7 @@ from wayswitch import config, dbus_service, panel
 
 def test_private_reload_needs_explicit_legacy(tmp_path):
     path = tmp_path / "config.toml"
-    assert config.load(path).privacy.corrected_text == "legacy"
+    assert config.load(path).privacy.corrected_text == "detail_only"
     for data in ("", '[privacy]\ncorrected_text="typo"'):
         path.write_text(data)
         with pytest.raises(config.ConfigError):
@@ -43,6 +43,7 @@ def test_private_signals_are_addressed(monkeypatch):
         service._on_call(service._conn, sender, None, None, method, None, invocation)
 
     data = ("before", "after", True)
+    cfg.privacy.corrected_text = "legacy"
     subscribe(":1.1")
     service.emit_corrected(*data)
     assert signals.pop() == (None, "Corrected", data)
@@ -72,7 +73,7 @@ def test_schema_5_preserves_snippets_and_delivery_mode(tmp_path):
     path.write_bytes(old)
     cfg = config.load(path)
     assert not cfg.general.snippets_enabled
-    assert cfg.privacy.corrected_text == "legacy"
+    assert cfg.privacy.corrected_text == "detail_only"
     cfg.general.snippets_enabled = True
     config.save(cfg, path)
     cfg = config.load(path)

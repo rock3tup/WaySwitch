@@ -314,7 +314,7 @@ def github_command(source: Source, release: updates.Release) -> str:
     if source.kind not in {"github", "appimage"}:
         return ""
     if source.manager == "source":
-        url = "https://github.com/Wetoshkin/WaySwitch.git"
+        url = "https://github.com/rock3tup/WaySwitch.git"
         tag = "v" + version
         return ("(\nset -eu\nwork=$(mktemp -d)\ntrap 'rm -rf -- \"$work\"' EXIT\n"
                 f"commit=$(git ls-remote {url} refs/tags/{tag} 'refs/tags/{tag}^{{}}' "
@@ -363,7 +363,7 @@ def github_command(source: Source, release: updates.Release) -> str:
                        source.manager]
     else:
         return ""
-    base = f"https://github.com/Wetoshkin/WaySwitch/releases/download/v{version}"
+    base = f"https://github.com/rock3tup/WaySwitch/releases/download/v{version}"
     return ("(\nset -eu\nwork=$(mktemp -d)\ntrap 'rm -rf -- \"$work\"' EXIT\n"
             f"asset={asset}\n"
             f'curl -o "$work/$asset" --fail --location --proto =https {base}/{asset}\n'

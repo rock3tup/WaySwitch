@@ -131,7 +131,7 @@ class Backend:
 
 @dataclass
 class Privacy:
-    corrected_text: str = "legacy"
+    corrected_text: str = "detail_only"
 
 
 @dataclass

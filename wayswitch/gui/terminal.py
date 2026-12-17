@@ -17,7 +17,7 @@ from collections.abc import Callable
 
 from wayswitch.i18n import gettext as _
 
-GET_SH_URL = "https://raw.githubusercontent.com/Wetoshkin/WaySwitch/main/packaging/get.sh"
+GET_SH_URL = "https://raw.githubusercontent.com/rock3tup/WaySwitch/main/packaging/get.sh"
 
 # Терминалы и как передать им команду: «--» / «-e» / «-x» / просто аргументами.
 # Для «string» команда передаётся одной строкой (такие терминалы режут
