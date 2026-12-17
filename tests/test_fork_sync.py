@@ -5,19 +5,25 @@ def ch(path, status="M", old_path=None):
     return Change(status=status, path=path, old_path=old_path)
 
 
-def test_docs_tests_locale_and_root_markdown_are_safe():
+def test_docs_locale_and_root_markdown_are_safe():
     changes = [ch("README.md"), ch("CHANGELOG.md"), ch("docs/guide.md"),
-               ch("tests/test_x.py"), ch("wayswitch/locale/ru/LC_MESSAGES/wayswitch.po")]
+               ch("wayswitch/locale/ru/LC_MESSAGES/wayswitch.po")]
     result = classify(changes, [])
     assert result.verdict == "safe"
     assert result.reasons == []
+
+
+def test_executable_tests_need_review():
+    result = classify([ch("tests/test_x.py")], [])
+    assert result.verdict == "review"
+    assert result.reasons
 
 
 def test_code_packaging_workflow_deps_extension_data_need_review():
     paths = [
         "wayswitch/controller.py", "packaging/get.sh", ".github/workflows/ci.yml",
         "pyproject.toml", "extension/wayswitch@wetoshkin.github.io/extension.js",
-        "wayswitch/data/ru_words.gz", "tools/build_deb.sh",
+        "wayswitch/data/ru_words.gz", "tools/build_deb.sh", "tests/test_x.py",
     ]
     for path in paths:
         result = classify([ch(path)], [])

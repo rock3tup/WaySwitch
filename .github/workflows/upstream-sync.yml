@@ -6,44 +6,47 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
-  issues: write
+  contents: read
 
 concurrency:
   group: upstream-sync
   cancel-in-progress: false
 
 jobs:
-  sync:
+  # Write-токен используется только здесь: git-операции без исполнения кода upstream.
+  prepare:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    outputs:
+      active: ${{ steps.sync.outputs.active }}
+      upstream_sha: ${{ steps.sync.outputs.upstream_sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: main
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Sync upstream/main and classify
+      - name: Prepare sync branch
+        id: sync
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          echo "active=0" >> "$GITHUB_OUTPUT"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           git remote add upstream https://github.com/Wetoshkin/WaySwitch.git
           git fetch --no-tags upstream main
           UPSTREAM_SHA=$(git rev-parse upstream/main)
-          echo "UPSTREAM_SHA=$UPSTREAM_SHA" >> "$GITHUB_ENV"
+          echo "upstream_sha=$UPSTREAM_SHA" >> "$GITHUB_OUTPUT"
 
           if git merge-base --is-ancestor upstream/main HEAD; then
             echo "up to date: upstream/main уже в main"
-            echo "UP_TO_DATE=1" >> "$GITHUB_ENV"
             exit 0
           fi
 
@@ -63,7 +66,6 @@ jobs:
           ' "$UPSTREAM_SHA" || echo no)
           if [ "$DISMISSED" = yes ] || [ "$DISMISSED_ISSUE" = yes ]; then
             echo "dismissed for this SHA: $UPSTREAM_SHA — PR/issue был закрыт без merge, пропускаем"
-            echo "UP_TO_DATE=1" >> "$GITHUB_ENV"
             exit 0
           fi
 
@@ -71,8 +73,7 @@ jobs:
           if ! git merge --no-ff --no-edit upstream/main -m "merge: upstream/main $UPSTREAM_SHA"; then
             CONFLICTS=$(git diff --name-only --diff-filter=U || true)
             git merge --abort || true
-            # Закрыть устаревший открытый PR синка, если он был
-            for num in $(gh pr list --state open --head sync/upstream --json number --jq '.[].number' 2>/dev/null || true); do
+            for num in $(gh pr list --state open --head sync/upstream --label upstream-sync --json number --jq '.[].number' 2>/dev/null || true); do
               gh pr close "$num" --comment "Superseded: upstream sync конфликтует ($UPSTREAM_SHA), см. issue sync-conflict." || true
             done
             if gh issue list --state open --label sync-conflict --limit 500 --json body 2>/dev/null | python3 -I -c '
@@ -108,14 +109,18 @@ jobs:
               gh issue create --title "Upstream sync conflict ${UPSTREAM_SHA:0:12}" \
                 --label sync-conflict --body-file "$BODY"
             fi
-            echo "UP_TO_DATE=1" >> "$GITHUB_ENV"
             exit 0
           fi
-          echo "UP_TO_DATE=0" >> "$GITHUB_ENV"
+
           git fetch origin "+refs/heads/sync/upstream:refs/remotes/origin/sync/upstream" >/dev/null 2>&1 || true
           EXPECT=$(git rev-parse --verify refs/remotes/origin/sync/upstream 2>/dev/null || true)
-          PUSH_URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          if ! git push --force-with-lease="sync/upstream:${EXPECT}" "$PUSH_URL" sync/upstream; then
+          git config --local credential.helper '!f() { echo username=x-access-token; echo "password=${GH_TOKEN}"; }; f'
+          set +e
+          git push --force-with-lease="sync/upstream:${EXPECT}" origin sync/upstream
+          PUSH_RC=$?
+          set -e
+          git config --local --unset credential.helper || true
+          if [ "$PUSH_RC" -ne 0 ]; then
             BODY=$(mktemp)
             {
               echo "upstream-sha: $UPSTREAM_SHA"
@@ -138,54 +143,101 @@ jobs:
             fi
             exit 1
           fi
+          echo "active=1" >> "$GITHUB_OUTPUT"
 
-      - name: Run checks
-        if: env.UP_TO_DATE == '0'
+  # Только чтение; код upstream здесь не исполняется. Классификатор берётся из main.
+  classify:
+    needs: prepare
+    if: needs.prepare.outputs.active == '1'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      verdict: ${{ steps.classify.outputs.verdict }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Classify trusted diff
+        id: classify
         shell: bash
         run: |
           set -euo pipefail
+          git fetch --no-tags origin \
+            +refs/heads/main:refs/remotes/origin/main \
+            +refs/heads/sync/upstream:refs/remotes/origin/sync/upstream
+          git show origin/main:tools/fork_sync_classify.py > /tmp/fork_sync_classify.py
+          python3 -I /tmp/fork_sync_classify.py --base origin/main --head origin/sync/upstream --format json > /tmp/classify.json
+          VERDICT=$(python3 -I -c 'import json; print(json.load(open("/tmp/classify.json"))["verdict"])')
+          echo "verdict=$VERDICT" >> "$GITHUB_OUTPUT"
+          python3 -I /tmp/fork_sync_classify.py --base origin/main --head origin/sync/upstream --format markdown >> "$GITHUB_STEP_SUMMARY"
+
+  # Проверки кода upstream: read-only права, без write-токена; результат не может разрешить merge кода.
+  test:
+    needs: prepare
+    if: needs.prepare.outputs.active == '1'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: sync/upstream
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Run checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
           sudo apt-get update
           sudo apt-get install -y libxkbcommon0 libwayland-client0 xkb-data gettext rpm
           pip install -q pytest ruff evdev
-          set +e
-          python -m ruff check . > ruff.log 2>&1
-          RUFF=$?
-          python -m pytest -q > pytest.log 2>&1
-          PYTEST=$?
+          python -m ruff check .
+          python -m pytest -q
           if git diff --name-only origin/main...HEAD | grep -Eq '^(extension/|tests/.*extension)'; then
-            node --input-type=module --check < extension/wayswitch@wetoshkin.github.io/extension.js > node.log 2>&1
-            NODE1=$?
-            node tests/test_extension_focus.cjs >> node.log 2>&1
-            NODE2=$?
-            node tests/test_extension_typing.cjs >> node.log 2>&1
-            NODE3=$?
-            node tests/test_extension_replacement.cjs >> node.log 2>&1
-            NODE4=$?
-            EXT=$(( NODE1 + NODE2 + NODE3 + NODE4 ))
-          else
-            EXT=0
-          fi
-          set -e
-          echo "RUFF=$RUFF" >> "$GITHUB_ENV"
-          echo "PYTEST=$PYTEST" >> "$GITHUB_ENV"
-          echo "EXT=$EXT" >> "$GITHUB_ENV"
-          if [ "$RUFF" -ne 0 ] || [ "$PYTEST" -ne 0 ] || [ "$EXT" -ne 0 ]; then
-            echo "CHECKS_OK=0" >> "$GITHUB_ENV"
-          else
-            echo "CHECKS_OK=1" >> "$GITHUB_ENV"
+            node --input-type=module --check < extension/wayswitch@wetoshkin.github.io/extension.js
+            node tests/test_extension_focus.cjs
+            node tests/test_extension_typing.cjs
+            node tests/test_extension_replacement.cjs
           fi
 
-      - name: Classify and open/update pull request
-        if: env.UP_TO_DATE == '0'
+  # Write-токен только здесь; код upstream и вывод test job не исполняются.
+  publish:
+    needs: [prepare, classify, test]
+    if: always() && needs.prepare.result == 'success' && needs.prepare.outputs.active == '1'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Open or update sync pull request
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          UPSTREAM_SHA: ${{ env.UPSTREAM_SHA }}
+          UPSTREAM_SHA: ${{ needs.prepare.outputs.upstream_sha }}
+          CLASSIFY_RESULT: ${{ needs.classify.result }}
+          TEST_RESULT: ${{ needs.test.result }}
         run: |
           set -euo pipefail
-          python3 -I tools/fork_sync_classify.py --base origin/main --head HEAD --format json > classify.json
-          VERDICT=$(python3 -I -c 'import json; print(json.load(open("classify.json"))["verdict"])')
-          if [ "${CHECKS_OK:-0}" != 1 ]; then
+          git fetch --no-tags origin \
+            +refs/heads/main:refs/remotes/origin/main \
+            +refs/heads/sync/upstream:refs/remotes/origin/sync/upstream
+          git show origin/main:tools/fork_sync_classify.py > /tmp/fork_sync_classify.py
+          python3 -I /tmp/fork_sync_classify.py --base origin/main --head origin/sync/upstream --format json > /tmp/classify.json
+          VERDICT=$(python3 -I -c 'import json; print(json.load(open("/tmp/classify.json"))["verdict"])')
+          if [ "$CLASSIFY_RESULT" != success ] || [ "$TEST_RESULT" != success ]; then
             VERDICT=review
           fi
           echo "VERDICT=$VERDICT" >> "$GITHUB_ENV"
@@ -197,34 +249,22 @@ jobs:
             echo "## Синхронизация с upstream"
             echo
             echo "- upstream SHA: \`$UPSTREAM_SHA\`"
-            echo "- проверки: ruff=\`${RUFF:-?}\`, pytest=\`${PYTEST:-?}\`, extension=\`${EXT:-?}\`"
+            echo "- проверки: classify=\`$CLASSIFY_RESULT\`, test=\`$TEST_RESULT\`"
             echo
             echo "### Коммиты upstream"
             echo
             echo '```'
-            git log --oneline origin/main..upstream/main | sed -n '1,50p'
+            git log --oneline origin/main..origin/sync/upstream | sed -n '1,50p'
             echo '```'
             echo
-            python3 -I tools/fork_sync_classify.py --base origin/main --head HEAD --format markdown
-            echo
-            if [ "${CHECKS_OK:-0}" != 1 ]; then
-              echo "### Проверки"
-              echo
-              echo "Проверки не прошли — PR помечен \`sync:review\`."
-              echo
-              echo '```'
-              tail -n 30 ruff.log 2>/dev/null || true
-              tail -n 30 pytest.log 2>/dev/null || true
-              tail -n 30 node.log 2>/dev/null || true
-              echo '```'
-            fi
+            python3 -I /tmp/fork_sync_classify.py --base origin/main --head origin/sync/upstream --format markdown
           } > "$REPORT"
           cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
 
-          PR_NUM=$(gh pr list --state open --head sync/upstream --json number --jq '.[0].number // empty')
+          PR_NUM=$(gh pr list --state open --head sync/upstream --label upstream-sync --json number --jq '.[0].number // empty')
           TITLE="sync: upstream ${UPSTREAM_SHA:0:12}"
           if [ -z "$PR_NUM" ]; then
-            PR_URL=$(gh pr create --base main --head sync/upstream --title "$TITLE" --body-file "$REPORT")
+            PR_URL=$(gh pr create --base main --head sync/upstream --title "$TITLE" --body-file "$REPORT" --label upstream-sync)
             PR_NUM=$(gh pr view "$PR_URL" --json number --jq .number)
           else
             gh pr edit "$PR_NUM" --title "$TITLE" --body-file "$REPORT"

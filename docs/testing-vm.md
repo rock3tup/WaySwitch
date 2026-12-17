@@ -48,7 +48,7 @@
 следующую команду из другого терминала, сохранив фокус в тестовом поле:
 
 ```bash
-sleep 3; gdbus call --session --dest io.github.Wetoshkin.WaySwitch --object-path /io/github/Wetoshkin/WaySwitch --method io.github.Wetoshkin.WaySwitch.Daemon.FixPhrase
+sleep 3; gdbus call --session --dest io.github.Wetoshkin.WaySwitch --object-path /io/github/rock3tup/WaySwitch --method io.github.Wetoshkin.WaySwitch.Daemon.FixPhrase
 ```
 
 | Сценарий | Проверяемый результат |
@@ -131,7 +131,7 @@ Waybar и автозапуск из конфигурации композито�
 - Настройку задержки после смены раскладки, если её меняли.
 - Диагностический вывод без личных данных.
 
-Отправить отчёт можно в [GitHub Issues](https://github.com/Wetoshkin/WaySwitch/issues).
+Отправить отчёт можно в [GitHub Issues](https://github.com/rock3tup/WaySwitch/issues).
 
 ## Регрессии первого релиза
 

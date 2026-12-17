@@ -142,7 +142,7 @@ python3Packages.buildPythonApplication {
 
   meta = {
     description = "Automatic Russian/English keyboard layout correction on Wayland";
-    homepage = "https://github.com/Wetoshkin/WaySwitch";
+    homepage = "https://github.com/rock3tup/WaySwitch";
     license = with lib.licenses; [ mit cc-by-sa-40 ];
     platforms = lib.platforms.linux;
     mainProgram = "wayswitch";

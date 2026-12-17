@@ -381,7 +381,7 @@ are literal strings, without regex or `*`/`?` wildcards: 1–64 characters for
 can suppress many corrections. After editing the file manually, reload settings:
 
 ```bash
-busctl --user call io.github.Wetoshkin.WaySwitch /io/github/Wetoshkin/WaySwitch io.github.Wetoshkin.WaySwitch.Daemon Reload
+busctl --user call io.github.Wetoshkin.WaySwitch /io/github/rock3tup/WaySwitch io.github.Wetoshkin.WaySwitch.Daemon Reload
 ```
 
 Exact exceptions and masks take priority over personal words, layout correction,
@@ -491,7 +491,7 @@ WaySwitch never edits `/etc/keyd` automatically. Other local rules keyed to
 vendor `0x0FAC` may also treat it as keyd.
 
 A word was fixed by mistake — press <kbd>Shift</kbd> <kbd>Shift</kbd> right
-away. Still stuck — [open an issue](https://github.com/Wetoshkin/WaySwitch/issues/new)
+away. Still stuck — [open an issue](https://github.com/rock3tup/WaySwitch/issues/new)
 with diagnostic output (also available under About → Troubleshooting).
 Remove private information before posting, including device names, paths
 and session details. Typed words are not logged, including in `--verbose`
@@ -617,8 +617,8 @@ Selection correction, transliteration and numbers in words require usable
 AT-SPI fields; checks cover GNOME and KDE. On labwc/Wayfire, automatic correction
 requires explicit `backend.track_hotkey`; mouse layout switches are invisible
 to the shortcut counter. LibreOffice and some Flatpak applications still have
-known limitations: [LibreOffice and selection](https://github.com/Wetoshkin/WaySwitch/issues/18),
-[Firefox, Telegram and ONLYOFFICE on Bazzite](https://github.com/Wetoshkin/WaySwitch/issues/19).
+known limitations: [LibreOffice and selection](https://github.com/rock3tup/WaySwitch/issues/18),
+[Firefox, Telegram and ONLYOFFICE on Bazzite](https://github.com/rock3tup/WaySwitch/issues/19).
 
 ## Selection actions and the pause key
 

@@ -14,7 +14,7 @@ def migration():
     return module
 
 
-def extension(root, ident, *, url="https://github.com/Wetoshkin/WaySwitch", name="WaySwitch"):
+def extension(root, ident, *, url="https://github.com/rock3tup/WaySwitch", name="WaySwitch"):
     folder = root / ident
     folder.mkdir(parents=True)
     (folder / "metadata.json").write_text(json.dumps(

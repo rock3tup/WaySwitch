@@ -1,7 +1,7 @@
 # Участие в разработке / Contributing
 
 Сообщения об ошибках и предложения принимаются в
-[GitHub Issues](https://github.com/Wetoshkin/WaySwitch/issues).
+[GitHub Issues](https://github.com/rock3tup/WaySwitch/issues).
 Можно писать по-русски или по-английски.
 
 Укажите дистрибутив, программу, шаги воспроизведения и ожидаемый результат.

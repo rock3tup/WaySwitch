@@ -13,7 +13,7 @@ import stat
 import subprocess
 from pathlib import Path
 
-REPO_URL = "https://github.com/Wetoshkin/WaySwitch"
+REPO_URL = "https://github.com/rock3tup/WaySwitch"
 EXTENSION_UUID = "wayswitch@wetoshkin.github.io"
 DESKTOP_NAME = "io.github.Wetoshkin.WaySwitch.Settings.desktop"
 ICON_NAME = "io.github.Wetoshkin.WaySwitch"

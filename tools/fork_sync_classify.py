@@ -65,8 +65,6 @@ def is_safe_path(path: str) -> bool:
         return True
     if text.startswith("docs/"):
         return True
-    if text.startswith("tests/"):
-        return True
     if text.startswith("wayswitch/locale/"):
         return True
     return False

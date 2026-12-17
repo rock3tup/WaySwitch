@@ -1,5 +1,7 @@
 # Публикация в AUR
 
+> **Форк `rock3tup/WaySwitch`:** AUR-ветка в `packaging/get.sh` отключена (`aur_is_ours` всегда false), на Arch установщик собирает из исходников форка. `packaging/arch/PKGBUILD` в форке собирает тег `v$pkgver` из форка. Текст ниже — оригинальная инструкция upstream для публикации в AUR.
+
 Пакет `wayswitch` для Arch, CachyOS, EndeavourOS и Manjaro лежит в
 `packaging/arch/`: `PKGBUILD`, `wayswitch.install` и генерируемый `.SRCINFO`.
 В AUR пакет — это отдельный git-репозиторий

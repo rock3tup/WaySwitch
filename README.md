@@ -702,7 +702,7 @@ prefix	API	case
 После ручного редактирования файла попросите демон перечитать настройки:
 
 ```bash
-busctl --user call io.github.Wetoshkin.WaySwitch /io/github/Wetoshkin/WaySwitch io.github.Wetoshkin.WaySwitch.Daemon Reload
+busctl --user call io.github.Wetoshkin.WaySwitch /io/github/rock3tup/WaySwitch io.github.Wetoshkin.WaySwitch.Daemon Reload
 ```
 
 Точные исключения и маски имеют приоритет над персональным словарём,
@@ -829,7 +829,7 @@ WaySwitch: она создаётся с vendor `0x0FAC`, который keyd с�
 уже встроено; дополнительно устанавливать этот пакет не требуется.
 
 Не помогло — напишите разработчику на
-[странице сообщений об ошибках](https://github.com/Wetoshkin/WaySwitch/issues/new)
+[странице сообщений об ошибках](https://github.com/rock3tup/WaySwitch/issues/new)
 (нужна бесплатная учётная запись GitHub). Приложите отчёт: в окне WaySwitch
 меню <kbd>☰</kbd> → «О WaySwitch» → «Устранение неполадок» → кнопка
 «Скопировать», затем вставьте его в сообщение. Перед публикацией удалите
@@ -1007,8 +1007,8 @@ X11, Cinnamon и отдельные RDP-сеансы не поддерживаю
   для сброса буфера при клике и `uinput` для эмуляции ввода.
 - Работа с выделением зависит от AT-SPI приложения; проверены поля GNOME и KDE.
 - Совместимость LibreOffice и ряда Flatpak-приложений ещё дорабатывается:
-  [LibreOffice и выделение](https://github.com/Wetoshkin/WaySwitch/issues/18),
-  [Firefox, Telegram и ONLYOFFICE на Bazzite](https://github.com/Wetoshkin/WaySwitch/issues/19).
+  [LibreOffice и выделение](https://github.com/rock3tup/WaySwitch/issues/18),
+  [Firefox, Telegram и ONLYOFFICE на Bazzite](https://github.com/rock3tup/WaySwitch/issues/19).
 - В средах на labwc/Wayfire композитор не сообщает текущую раскладку —
   автоисправление там по счётчику и по желанию.
 

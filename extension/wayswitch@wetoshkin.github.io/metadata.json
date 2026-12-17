@@ -3,7 +3,7 @@
   "name": "WaySwitch",
   "description": "Состояние раскладки и печать символов для демона WaySwitch по D-Bus.",
   "shell-version": ["46", "47", "48", "49", "50", "51"],
-  "url": "https://github.com/Wetoshkin/WaySwitch",
+  "url": "https://github.com/rock3tup/WaySwitch",
   "version": 18,
   "version-name": "1.2.10"
 }
