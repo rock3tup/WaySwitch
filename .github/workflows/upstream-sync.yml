@@ -46,7 +46,7 @@ jobs:
             exit 0
           fi
 
-          DISMISSED=$(gh pr list --state closed --head sync/upstream --limit 100 \
+          DISMISSED=$(gh pr list --state closed --limit 100 \
               --json body,mergedAt 2>/dev/null | python3 -I -c '
           import json, sys
           sha = sys.argv[1]
@@ -90,7 +90,7 @@ jobs:
                 echo
                 echo "**Коммиты upstream:**"
                 echo '```'
-                git log --oneline HEAD..upstream/main | head -50 || true
+                git log --oneline HEAD..upstream/main | sed -n '1,50p' || true
                 echo '```'
                 echo
                 echo "**Конфликтные файлы:**"
@@ -111,7 +111,29 @@ jobs:
             exit 0
           fi
           echo "UP_TO_DATE=0" >> "$GITHUB_ENV"
-          git push --force origin sync/upstream
+          if ! git push --force origin sync/upstream; then
+            BODY=$(mktemp)
+            {
+              echo "upstream-sha: $UPSTREAM_SHA"
+              echo
+              echo "Не удалось запушить ветку \`sync/upstream\` (возможно, upstream изменил файлы workflow, а GITHUB_TOKEN не может их менять)."
+              echo
+              echo "**Коммиты upstream:**"
+              echo '```'
+              git log --oneline origin/main..upstream/main | sed -n '1,50p' || true
+              echo '```'
+            } > "$BODY"
+            if ! gh issue list --state open --label sync-conflict --limit 100 --json body 2>/dev/null | python3 -I -c '
+            import json, sys
+            sha = sys.argv[1]
+            data = json.load(sys.stdin)
+            sys.exit(0 if any(("upstream-sha: " + sha) in (x.get("body") or "") for x in data) else 1)
+            ' "$UPSTREAM_SHA"; then
+              gh issue create --title "Upstream sync push failed ${UPSTREAM_SHA:0:12}" \
+                --label sync-conflict --body-file "$BODY"
+            fi
+            exit 1
+          fi
 
       - name: Run checks
         if: env.UP_TO_DATE == '0'
@@ -176,7 +198,7 @@ jobs:
             echo "### Коммиты upstream"
             echo
             echo '```'
-            git log --oneline origin/main..upstream/main | head -50
+            git log --oneline origin/main..upstream/main | sed -n '1,50p'
             echo '```'
             echo
             python3 -I tools/fork_sync_classify.py --base origin/main --head HEAD --format markdown
