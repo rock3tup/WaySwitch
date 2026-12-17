@@ -1,0 +1,227 @@
+name: upstream-sync
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Sync upstream/main and classify
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add upstream https://github.com/Wetoshkin/WaySwitch.git
+          git fetch --no-tags upstream main
+          UPSTREAM_SHA=$(git rev-parse upstream/main)
+          echo "UPSTREAM_SHA=$UPSTREAM_SHA" >> "$GITHUB_ENV"
+
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "up to date: upstream/main уже в main"
+            echo "UP_TO_DATE=1" >> "$GITHUB_ENV"
+            exit 0
+          fi
+
+          DISMISSED=$(gh pr list --state closed --head sync/upstream --limit 100 \
+              --json body,mergedAt 2>/dev/null | python3 -I -c '
+          import json, sys
+          sha = sys.argv[1]
+          data = json.load(sys.stdin)
+          print("yes" if any(not x.get("mergedAt") and ("upstream-sha: " + sha) in (x.get("body") or "") for x in data) else "no")
+          ' "$UPSTREAM_SHA" || echo no)
+          DISMISSED_ISSUE=$(gh issue list --state closed --label sync-conflict --limit 100 \
+              --json body 2>/dev/null | python3 -I -c '
+          import json, sys
+          sha = sys.argv[1]
+          data = json.load(sys.stdin)
+          print("yes" if any(("upstream-sha: " + sha) in (x.get("body") or "") for x in data) else "no")
+          ' "$UPSTREAM_SHA" || echo no)
+          if [ "$DISMISSED" = yes ] || [ "$DISMISSED_ISSUE" = yes ]; then
+            echo "dismissed for this SHA: $UPSTREAM_SHA — PR/issue был закрыт без merge, пропускаем"
+            echo "UP_TO_DATE=1" >> "$GITHUB_ENV"
+            exit 0
+          fi
+
+          git switch -C sync/upstream HEAD
+          if ! git merge --no-ff --no-edit upstream/main -m "merge: upstream/main $UPSTREAM_SHA"; then
+            CONFLICTS=$(git diff --name-only --diff-filter=U || true)
+            git merge --abort || true
+            # Закрыть устаревший открытый PR синка, если он был
+            for num in $(gh pr list --state open --head sync/upstream --json number --jq '.[].number' 2>/dev/null || true); do
+              gh pr close "$num" --comment "Superseded: upstream sync конфликтует ($UPSTREAM_SHA), см. issue sync-conflict." || true
+            done
+            if gh issue list --state open --label sync-conflict --limit 100 --json body 2>/dev/null | python3 -I -c '
+            import json, sys
+            sha = sys.argv[1]
+            data = json.load(sys.stdin)
+            sys.exit(0 if any(("upstream-sha: " + sha) in (x.get("body") or "") for x in data) else 1)
+            ' "$UPSTREAM_SHA"; then
+              echo "open conflict issue для $UPSTREAM_SHA уже есть"
+            else
+              BODY=$(mktemp)
+              {
+                echo "upstream-sha: $UPSTREAM_SHA"
+                echo
+                echo "Автосинк не смог влить \`upstream/main\` в \`main\` форка."
+                echo
+                echo "**Коммиты upstream:**"
+                echo '```'
+                git log --oneline HEAD..upstream/main | head -50 || true
+                echo '```'
+                echo
+                echo "**Конфликтные файлы:**"
+                echo '```'
+                printf '%s\n' "$CONFLICTS"
+                echo '```'
+                echo
+                echo "**Команды для локального разбора:**"
+                echo '```bash'
+                echo "git fetch upstream main"
+                echo "git switch main && git merge upstream/main"
+                echo '```'
+              } > "$BODY"
+              gh issue create --title "Upstream sync conflict ${UPSTREAM_SHA:0:12}" \
+                --label sync-conflict --body-file "$BODY"
+            fi
+            echo "UP_TO_DATE=1" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          echo "UP_TO_DATE=0" >> "$GITHUB_ENV"
+          git push --force origin sync/upstream
+
+      - name: Run checks
+        if: env.UP_TO_DATE == '0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon0 libwayland-client0 xkb-data gettext
+          pip install -q pytest ruff evdev
+          set +e
+          python -m ruff check . > ruff.log 2>&1
+          RUFF=$?
+          python -m pytest -q > pytest.log 2>&1
+          PYTEST=$?
+          if git diff --name-only origin/main...HEAD | grep -Eq '^(extension/|tests/.*extension)'; then
+            node --input-type=module --check < extension/wayswitch@wetoshkin.github.io/extension.js > node.log 2>&1
+            NODE1=$?
+            node tests/test_extension_focus.cjs >> node.log 2>&1
+            NODE2=$?
+            node tests/test_extension_typing.cjs >> node.log 2>&1
+            NODE3=$?
+            node tests/test_extension_replacement.cjs >> node.log 2>&1
+            NODE4=$?
+            EXT=$(( NODE1 + NODE2 + NODE3 + NODE4 ))
+          else
+            EXT=0
+          fi
+          set -e
+          echo "RUFF=$RUFF" >> "$GITHUB_ENV"
+          echo "PYTEST=$PYTEST" >> "$GITHUB_ENV"
+          echo "EXT=$EXT" >> "$GITHUB_ENV"
+          if [ "$RUFF" -ne 0 ] || [ "$PYTEST" -ne 0 ] || [ "$EXT" -ne 0 ]; then
+            echo "CHECKS_OK=0" >> "$GITHUB_ENV"
+          else
+            echo "CHECKS_OK=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Classify and open/update pull request
+        if: env.UP_TO_DATE == '0'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM_SHA: ${{ env.UPSTREAM_SHA }}
+        run: |
+          set -euo pipefail
+          python3 -I tools/fork_sync_classify.py --base origin/main --head HEAD --format json > classify.json
+          VERDICT=$(python3 -I -c 'import json; print(json.load(open("classify.json"))["verdict"])')
+          if [ "${CHECKS_OK:-0}" != 1 ]; then
+            VERDICT=review
+          fi
+          echo "VERDICT=$VERDICT" >> "$GITHUB_ENV"
+
+          REPORT=$(mktemp)
+          {
+            echo "upstream-sha: $UPSTREAM_SHA"
+            echo
+            echo "## Синхронизация с upstream"
+            echo
+            echo "- upstream SHA: \`$UPSTREAM_SHA\`"
+            echo "- проверки: ruff=\`${RUFF:-?}\`, pytest=\`${PYTEST:-?}\`, extension=\`${EXT:-?}\`"
+            echo
+            echo "### Коммиты upstream"
+            echo
+            echo '```'
+            git log --oneline origin/main..upstream/main | head -50
+            echo '```'
+            echo
+            python3 -I tools/fork_sync_classify.py --base origin/main --head HEAD --format markdown
+            echo
+            if [ "${CHECKS_OK:-0}" != 1 ]; then
+              echo "### Проверки"
+              echo
+              echo "Проверки не прошли — PR помечен \`sync:review\`."
+              echo
+              echo '```'
+              tail -n 30 ruff.log 2>/dev/null || true
+              tail -n 30 pytest.log 2>/dev/null || true
+              tail -n 30 node.log 2>/dev/null || true
+              echo '```'
+            fi
+          } > "$REPORT"
+          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+
+          PR_NUM=$(gh pr list --state open --head sync/upstream --json number --jq '.[0].number // empty')
+          TITLE="sync: upstream ${UPSTREAM_SHA:0:12}"
+          if [ -z "$PR_NUM" ]; then
+            PR_URL=$(gh pr create --base main --head sync/upstream --title "$TITLE" --body-file "$REPORT")
+            PR_NUM=$(gh pr view "$PR_URL" --json number --jq .number)
+          else
+            gh pr edit "$PR_NUM" --title "$TITLE" --body-file "$REPORT"
+          fi
+          gh pr edit "$PR_NUM" --add-label upstream-sync || true
+          gh pr edit "$PR_NUM" --remove-label "sync:safe" 2>/dev/null || true
+          gh pr edit "$PR_NUM" --remove-label "sync:review" 2>/dev/null || true
+          gh pr edit "$PR_NUM" --add-label "sync:$VERDICT"
+
+          if [ "$VERDICT" = safe ]; then
+            merged=0
+            for attempt in 1 2 3 4 5 6; do
+              if gh pr merge "$PR_NUM" --merge --delete-branch; then
+                merged=1
+                break
+              fi
+              sleep 5
+            done
+            if [ "$merged" != 1 ]; then
+              echo "Не удалось выполнить auto-merge PR #$PR_NUM; следующий запуск повторит попытку" >&2
+              exit 1
+            fi
+            echo "PR #$PR_NUM merged (sync:safe)"
+          else
+            echo "PR #$PR_NUM оставлен на ревью (sync:review)"
+          fi
