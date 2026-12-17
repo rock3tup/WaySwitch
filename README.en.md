@@ -28,7 +28,7 @@
 
 **Automatic Russian–English keyboard layout correction for Linux on Wayland.**
 
-Packages and checksums: [latest published release](https://github.com/Wetoshkin/WaySwitch/releases/latest).
+Packages and checksums: [latest published release](https://github.com/rock3tup/WaySwitch/releases/latest).
 See [project status](docs/PROGRESS.md) for completed changes, verification and remaining work.
 
 WaySwitch fixes a word typed in the wrong layout (`ghbdtn` instead of
@@ -138,7 +138,7 @@ The command below is for other distributions.
 2. Paste the command with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> and press <kbd>Enter</kbd>:
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/Wetoshkin/WaySwitch/main/packaging/get.sh | sh
+   curl -fsSL https://raw.githubusercontent.com/rock3tup/WaySwitch/main/packaging/get.sh | sh
    ```
 
 3. The script detects your distribution, says what it is going to do and
@@ -188,7 +188,7 @@ confirm installation or service activation. See [native-service handoff](docs/ap
 Portable settings clients are available; correction requires a separate native
 WaySwitch service on the host. Update an existing service through its original
 source: a new AppImage or Flatpak does not update it. Use the service
-and GUI from the same [release](https://github.com/Wetoshkin/WaySwitch/releases).
+and GUI from the same [release](https://github.com/rock3tup/WaySwitch/releases).
 The first-run window explains companion
 installation, startup and diagnostics. Settings and pause state are shared.
 
@@ -235,7 +235,7 @@ correction never resumes automatically. Unknown protection state keeps it off;
 because the compositor's compiled keymap does not expose original XKB options.
 
 The optional [WaySwitch applet](packaging/cosmic/README.md) for COSMIC Panel
-is available in the [release](https://github.com/Wetoshkin/WaySwitch/releases/latest) as a separate `wayswitch-cosmic-applet` package.
+is available in the [release](https://github.com/rock3tup/WaySwitch/releases/latest) as a separate `wayswitch-cosmic-applet` package.
 It shows service status and layout, toggles correction, and opens settings.
 
 ### NixOS and Umbriel

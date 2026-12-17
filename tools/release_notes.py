@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGELOG = ROOT / "CHANGELOG.md"
-PROGRESS_URL = "https://github.com/Wetoshkin/WaySwitch/blob/{tag}/docs/PROGRESS.md"
+PROGRESS_URL = "https://github.com/rock3tup/WaySwitch/blob/{tag}/docs/PROGRESS.md"
 
 _HEADING = re.compile(r"^##[ \t]+\[([^\]\n]+)\](?:[ \t]+.*)?$", re.MULTILINE)
 
