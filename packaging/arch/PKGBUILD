@@ -16,10 +16,10 @@ optdepends=('gnome-shell: расширение для переключения �
             'pipewire: звук при исправлении (pw-play)')
 backup=('etc/xdg/autostart/wayswitch-session.desktop')
 install=wayswitch.install
-# Форк: архив коммита форка (не upstream); финальный коммит уточняется после merge.
-_commit=f9941e1846093a59ed23b04c56b1f5976f757ea8
+# Форк: архив коммита форка (не upstream); 76ccbd6 содержит код 1.2.12.
+_commit=76ccbd6d94f29739e167d70c418f32cee451de1e
 source=("$pkgname-$pkgver.tar.gz::$url/archive/$_commit.tar.gz")
-sha256sums=('ebae99ec62ce93d1224d7159386c3b4ba5d99c5722d2ec7f7447f2a75f67d4a0')
+sha256sums=('94c756410c39e0b31ec2c942aa3705183d273fbe0daf03a0b61f92682aebac42')
 
 package() {
     cd "WaySwitch-$_commit"
