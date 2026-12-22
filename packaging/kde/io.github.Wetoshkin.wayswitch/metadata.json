@@ -8,7 +8,7 @@
         "Id": "io.github.Wetoshkin.wayswitch",
         "License": "MIT",
         "Name": "WaySwitch",
-        "Version": "1.2.10",
+        "Version": "1.2.12",
         "Website": "https://github.com/rock3tup/WaySwitch"
     },
     "KPackageStructure": "Plasma/Applet",
